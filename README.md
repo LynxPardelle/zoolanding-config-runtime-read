@@ -17,6 +17,12 @@ Critical repository-specific safety, deployment, and rollback rules remain local
 
 This Lambda resolves the active site by domain and route, checks lifecycle status, and returns one effective `TRuntimeBundlePayload` for the Angular app.
 
+The public site configuration can include `runtime.consentMeasurement` only when
+`runtime.analytics.enabled` is false and `runtime.analytics.googleTag` is absent.
+Its only fields are a public GA4 `measurementId` and a single-segment local
+`privacyPath`. An invalid object is omitted in full. The browser handles the
+visitor's choice. Runtime Read neither records this choice nor sends events.
+
 ## Repository Guide
 
 - Start agent work at [AGENTS.md](AGENTS.md); implementation is in [lambda_function.py](lambda_function.py).
