@@ -1872,6 +1872,20 @@ def _project_public_runtime(runtime: Any) -> Dict[str, Any]:
             if value:
                 public_runtime[key] = value
 
+    # Keep this opt-in mutually exclusive with the generic Google tag.
+    consent = runtime.get("consentMeasurement")
+    analytics = runtime.get("analytics")
+    if (
+        isinstance(analytics, dict) and analytics.get("enabled") is False and "googleTag" not in analytics
+        and isinstance(consent, dict) and set(consent) == {"measurementId", "privacyPath"}
+        and isinstance(consent["measurementId"], str) and re.fullmatch(r"G-[A-Z0-9]{4,20}", consent["measurementId"])
+        and isinstance(consent["privacyPath"], str) and re.fullmatch(r"/[a-z0-9-]+", consent["privacyPath"])
+    ):
+        public_runtime["consentMeasurement"] = {
+            "measurementId": consent["measurementId"],
+            "privacyPath": consent["privacyPath"],
+        }
+
     if "navigation" in runtime:
         navigation = _project_public_object(runtime.get("navigation"), ("scrollRestoration",))
         raw_scroll = runtime.get("navigation", {}).get("scrollRestoration") if isinstance(runtime.get("navigation"), dict) else None
