@@ -1318,6 +1318,30 @@ class RuntimeHandlerTest(unittest.TestCase):
             "requiredOrigin": "https://admin-test.thehairnarrative.com",
         })
 
+    def test_public_consent_measurement_only_with_legacy_tracking_disabled(self):
+        settings = {"measurementId": "G-ABCD1234", "privacyPath": "/privacy-terms"}
+        runtime = {"analytics": {"enabled": False}, "consentMeasurement": settings}
+        projected = self.handler._public_site_config({"runtime": runtime})
+        self.assertEqual(projected["runtime"], runtime)
+        self.assertIsNot(projected["runtime"]["consentMeasurement"], settings)
+        for analytics in (None, {}, {"enabled": True}, {"enabled": 0}, {"enabled": False, "googleTag": {}}):
+            with self.subTest(analytics=analytics):
+                candidate = {**runtime, "analytics": analytics}
+                self.assertNotIn("consentMeasurement", self.handler._project_public_runtime(candidate))
+
+    def test_public_consent_measurement_rejects_unsafe_or_incomplete_values(self):
+        settings = {"measurementId": "G-ABCD1234", "privacyPath": "/privacy"}
+        for entry in (
+            None, [], {}, {"privacyPath": "/privacy"}, {"measurementId": "G-ABCD1234"},
+            {**settings, "unexpected": "private"}, {**settings, "measurementId": {"id": "G-ABCD1234"}},
+            {**settings, "measurementId": "G-WRONG\n"}, {**settings, "measurementId": "G-" + "A" * 21},
+            {**settings, "privacyPath": []}, {**settings, "privacyPath": "//example.org"},
+            {**settings, "privacyPath": "/privacy?details=private"},
+        ):
+            with self.subTest(entry=entry):
+                data = {"analytics": {"enabled": False}, "consentMeasurement": entry}
+                self.assertEqual(self.handler._project_public_runtime(data), {"analytics": {"enabled": False}})
+
     def test_public_site_config_is_deny_by_default_for_runtime_branches(self):
         projected = self.handler._public_site_config({
             "version": 1,
